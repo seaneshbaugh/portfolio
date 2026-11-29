@@ -1389,7 +1389,7 @@ batches individually, keeping the complete suite green after each batch.
       isolated schema round-trip passed. Full suite: 338 tests, 2,676 assertions,
       zero failures/errors/skips, including 76 system tests. RuboCop passes for
       all ten changed Ruby files. Original audit DB, dump and production unchanged.
-- [ ] **6. Consolidate User email validation and database uniqueness.** Installed
+- [x] **6. Consolidate User email validation and database uniqueness.** Installed
       Devise 5.0.4 :validatable supplies email presence, format and case-sensitive
       uniqueness; format/uniqueness run on email changes and skip blanks. It also
       supplies conditional password presence/confirmation and password length
@@ -1402,6 +1402,22 @@ batches individually, keeping the complete suite green after each batch.
       index with a unique lower(email) index. Preserve password behavior and
       admin create/edit/recovery flows, with mixed-case identity and direct-SQL
       duplicate regressions. No password-policy change is authorized by this batch.
+      Completed 2026-11-29: removed User's redundant presence/custom-format email
+      validators, relying on Devise for both and preserving its password rules.
+      Explicit case-insensitive uniqueness remains, skips blanks and runs only
+      when email changes, matching Devise's lifecycle. Migration `20261129204109`
+      replaces the original email unique index with unique lower(email). Read-only
+      audits found no collisions or normalization repairs needed; migration
+      up/down/up and isolated schema round-trip passed without rewriting data.
+      Three model tests cover normalization, same-record edits/password retention,
+      historical uppercase collisions and raw insert/update rejection. One new
+      admin browser workflow covers rejected create/edit conflicts and correction;
+      existing creation/login/reset flows now exercise mixed-case padded emails.
+      Full-suite verification also exposed Post.unowned_tags declared before its
+      through association was installed; moved it below acts_as_taggable without
+      changing its scope/query behavior. Full suite: 342 tests, 2,696 assertions,
+      zero failures/errors/skips, including 77 system tests. RuboCop passes for
+      all six changed Ruby files. Production and original audit DB/dump unchanged.
 - [ ] **7. Make optional text consistently textual and revise content limits.**
       Explicitly normalize nil to empty string for optional NOT NULL text fields:
       Page/Post style, script, meta_description and meta_keywords; Gallery

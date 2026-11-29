@@ -10,7 +10,7 @@ class User < ApplicationRecord
 
   has_many :posts, dependent: :destroy
 
-  validates :email, presence: true, email: { allow_blank: true }, uniqueness: { case_sensitive: false }
+  validates :email, uniqueness: { case_sensitive: false }, allow_blank: true, if: :devise_will_save_change_to_email?
   validates :first_name, presence: true, length: { maximum: 255 }
   validates :last_name, presence: true, length: { maximum: 255 }
 

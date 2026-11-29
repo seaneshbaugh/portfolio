@@ -161,3 +161,32 @@ including 76 system tests. RuboCop passes for ten changed Ruby files. An existin
 user-pagination browser helper now reads all link paths in one JavaScript operation
 rather than sampling href values in separate browser calls during Turbo rendering;
 its ordering and duplicate assertions are unchanged.
+
+## User email identity rehearsal — 2026-11-29
+
+Aggregate read-only checks on development and the disposable snapshot clone found
+zero lower(email) collision groups and zero addresses differing from lower/trimmed
+form. Migration `20261129204109` replaced the exact-match email unique index with
+unique lower(email); it applied, rolled back (restoring the original unique index)
+and reapplied without data repairs. The expression index survived isolated schema
+load/dump with SKIP_TEST_DATABASE=1; no stored addresses were bulk rewritten.
+
+User now relies on Devise for email presence/format and all existing password
+rules. An explicit case-insensitive uniqueness validator remains because Devise
+5.0.4 hard-codes case-sensitive uniqueness. Both uniqueness checks skip blank
+addresses and run only when email changes. Devise's existing strip/downcase hooks
+are retained; no password-length, reset-token or account-access policy changed.
+
+Three focused model tests cover normalization, own-record case edits/password
+preservation, historical uppercase collisions on create/update, and raw insert/
+update rejection. A browser workflow covers rejected admin create/edit email
+conflicts followed by correction; existing creation, login and emailed-password
+reset flows now submit mixed-case, space-padded addresses.
+
+The full suite also exposed a declaration-order regression in Post: unowned_tags
+had been placed before acts_as_taggable, which defines tag_taggings. Moved that
+through-association below the gem macro; its query/visibility behavior is unchanged.
+The original audit database, dump and production were not modified.
+
+Final verification: 342 tests, 2,696 assertions, no failures/errors/skips,
+including 77 system tests. RuboCop passes for all six changed Ruby files.

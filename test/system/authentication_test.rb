@@ -11,14 +11,14 @@ class AuthenticationTest < ApplicationSystemTestCase
 
     assert_current_path new_user_session_path
 
-    fill_in "Email", with: @admin.email
+    fill_in "Email", with: " #{@admin.email.upcase} "
     fill_in "Password", with: "wrong-password"
 
     find("input[type=submit]").click
 
     assert_text "Invalid email or password."
 
-    fill_in "Email", with: @admin.email
+    fill_in "Email", with: " #{@admin.email.upcase} "
     fill_in "Password", with: "system-test-password"
 
     find("input[type=submit]").click
@@ -208,7 +208,7 @@ class AuthenticationTest < ApplicationSystemTestCase
 
     visit new_user_session_path
 
-    fill_in "Email", with: @admin.email
+    fill_in "Email", with: " #{@admin.email.upcase} "
     fill_in "Password", with: "replacement-password"
 
     find("input[type=submit]").click
@@ -227,7 +227,7 @@ class AuthenticationTest < ApplicationSystemTestCase
 
     visit new_user_password_path
 
-    fill_in "Email", with: @admin.email
+    fill_in "Email", with: " #{@admin.email.upcase} "
 
     click_button "Send reset instructions"
 

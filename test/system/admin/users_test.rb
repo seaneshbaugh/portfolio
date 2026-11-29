@@ -4,6 +4,42 @@ module Admin
   class UsersTest < ApplicationSystemTestCase
     setup { sign_in users(:sean_eshbaugh) }
 
+    test "case-insensitive email conflicts reject create and edit without changing stored accounts" do
+      owner = users(:sean_eshbaugh)
+      member = users(:casie_clark)
+      original_email = member.email
+
+      visit new_admin_user_path
+
+      fill_in "First Name", with: "Duplicate"
+      fill_in "Last Name", with: "Email"
+      fill_in "Email", with: " #{owner.email.upcase} "
+      fill_in "Password", with: "email-conflict-password", exact: true
+      fill_in "Confirm Password", with: "email-conflict-password"
+
+      click_button "Submit"
+
+      assert_text "Email has already been taken"
+      assert_equal 2, User.count
+      assert_field "First Name", with: "Duplicate"
+
+      visit edit_admin_user_path(member)
+
+      fill_in "Email", with: " #{owner.email.upcase} "
+
+      click_button "Submit"
+
+      assert_text "Email has already been taken"
+      assert_equal original_email, member.reload.email
+
+      fill_in "Email", with: " Corrected.Member@Example.TEST "
+
+      click_button "Submit"
+
+      assert_current_path edit_admin_user_path(member)
+      assert_equal "corrected.member@example.test", member.reload.email
+    end
+
     test "role sorting and filtering survive pagination without duplicating multi-role users" do
       members = 27.times.map do |index|
         User.create!(
@@ -73,6 +109,7 @@ module Admin
       original_roles = member.roles.order(:id).ids
 
       visit edit_admin_user_path(member)
+
       fill_in "First Name", with: "Recovered"
       fill_in "Last Name", with: "Member"
       fill_in "Email", with: "recovered.member@example.test"
@@ -107,6 +144,7 @@ module Admin
       assert_not saved.valid_password?("original-member-password")
 
       visit edit_admin_user_path(saved)
+
       assert_field "user_first_name", with: "Recovered"
       assert_field "user_last_name", with: "Member"
       assert_field "user_email", with: saved.email
@@ -179,7 +217,7 @@ module Admin
 
       fill_in "First Name", with: "Browser"
       fill_in "Last Name", with: "User"
-      fill_in "Email", with: "browser-user@example.test"
+      fill_in "Email", with: "  BROWSER-USER@EXAMPLE.TEST  "
       fill_in "Password", with: "browser-user-password", exact: true
       fill_in "Confirm Password", with: "browser-user-password"
 
