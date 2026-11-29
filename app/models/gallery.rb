@@ -24,6 +24,9 @@ class Gallery < ApplicationRecord
   validates :order, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :visible, inclusion: { in: [ true, false ] }
 
+  before_validation :lock_gallery_for_membership_changes
+  before_save :clear_featured_memberships_being_replaced
+
   friendly_id :name
 
   has_paper_trail
@@ -52,5 +55,23 @@ class Gallery < ApplicationRecord
 
   def published?
     visible
+  end
+
+  private
+
+  # Lock without reloading this object, which would discard nested form edits.
+  def lock_gallery_for_membership_changes
+    self.class.where(id: id).lock.pick(:id) if persisted?
+  end
+
+  def clear_featured_memberships_being_replaced
+    demoted_ids = gallery_pictures.target.select do |membership|
+      membership.persisted? && !membership.marked_for_destruction? &&
+        membership.will_save_change_to_featured? && !membership.featured?
+    end.map(&:id)
+
+    # Leave the in-memory changes dirty: autosave still writes timestamps and
+    # runs the ordinary membership callbacks after clearing the unique slot.
+    gallery_pictures.where(id: demoted_ids).update_all(featured: false) if demoted_ids.any?
   end
 end

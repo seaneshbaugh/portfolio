@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_25_063609) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_26_063636) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -64,6 +64,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_063609) do
     t.datetime "updated_at", null: false
     t.index ["name"], name: "index_galleries_on_name", unique: true
     t.index ["slug"], name: "index_galleries_on_slug", unique: true
+    t.check_constraint "\"order\" >= 0", name: "galleries_order_non_negative"
   end
 
   create_table "gallery_pictures", force: :cascade do |t|
@@ -74,8 +75,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_063609) do
     t.boolean "featured", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["gallery_id"], name: "index_gallery_pictures_on_gallery_id"
+    t.index ["gallery_id", "picture_id"], name: "index_gallery_pictures_on_gallery_id_and_picture_id", unique: true
+    t.index ["gallery_id"], name: "index_gallery_pictures_on_featured_gallery", unique: true, where: "featured"
     t.index ["picture_id"], name: "index_gallery_pictures_on_picture_id"
+    t.check_constraint "\"order\" >= 0", name: "gallery_pictures_order_non_negative"
   end
 
   create_table "links", force: :cascade do |t|
@@ -105,6 +108,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_25_063609) do
     t.datetime "updated_at", precision: nil
     t.index ["slug"], name: "index_pages_on_slug", unique: true
     t.index ["title"], name: "index_pages_on_title", unique: true
+    t.check_constraint "\"order\" >= 0", name: "pages_order_non_negative"
   end
 
   create_table "pictures", force: :cascade do |t|

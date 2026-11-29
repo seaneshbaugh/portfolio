@@ -141,8 +141,15 @@ class QueryEfficiencyTest < ActionDispatch::IntegrationTest
 
       gallery = Gallery.create!(name: "Query gallery #{suffix}", visible: true, order: 0)
 
-      # Hidden featured never wins; visible featured beats the earlier first picture.
-      [ [ picture, false, true ], [ pictures(:conney), true, false ], [ pictures(:cowboy), true, true ] ].each_with_index do |(image, visible, featured), index|
+      # Exercise hidden-featured fallback and visible-featured priority in
+      # separate galleries: only one membership may be featured in each gallery.
+      memberships = if @sequence.odd?
+        [ [ picture, false, true ], [ pictures(:cowboy), true, false ], [ pictures(:conney), true, false ] ]
+      else
+        [ [ picture, false, false ], [ pictures(:conney), true, false ], [ pictures(:cowboy), true, true ] ]
+      end
+
+      memberships.each_with_index do |(image, visible, featured), index|
         GalleryPicture.create!(gallery: gallery, picture: image, visible: visible, featured: featured, order: index)
       end
     end

@@ -112,3 +112,22 @@ existing role simultaneously. Both converged on one identity/assignment without
 unhandled database errors. Temporary probe records were cleaned up by the final
 probe; earlier diagnostic attempts may have left synthetic race records on the
 disposable clone only. No production services or Spaces were contacted.
+
+## Gallery membership and ordering rehearsal — 2026-11-26
+
+Migration `20261126063636` applied, rolled back and reapplied on the disposable
+production-snapshot clone without data repairs. The original audit database and
+supplied dump remain unchanged. Nonnegative ordering checks, unique gallery/image
+membership and at-most-one-featured partial uniqueness also survived a schema
+load/dump on the disposable schema-rehearsal database. Timestamp declarations are
+preserved. For future development-environment schema rehearsals, set
+`SKIP_TEST_DATABASE=1`: Rails otherwise includes the configured test database even
+when PORTFOLIO_DATABASE points development at a separate database. Do not run
+schema setup against the test database concurrently with tests.
+
+A two-connection probe loaded the same gallery in two editors and attempted to
+feature different memberships simultaneously. The gallery row lock serialized
+validation/save: one edit saved, the other returned validation errors, and exactly
+one featured membership remained. Synthetic probe records were cleaned up.
+Database indexes independently reject duplicate/featured conflicts when ordinary
+model validation is bypassed. No production or Spaces requests were made.

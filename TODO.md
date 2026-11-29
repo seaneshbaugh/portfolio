@@ -1325,7 +1325,7 @@ batches individually, keeping the complete suite green after each batch.
       and simultaneous same-user grants. Full suite: 319 tests, 2,531 assertions,
       zero failures/errors/skips, including 75 system tests. RuboCop passes for
       all five changed Ruby files. No production changes or automatic data repair.
-- [ ] **4. Enforce gallery membership and ordering policy.** Add integer,
+- [x] **4. Enforce gallery membership and ordering policy.** Add integer,
       nonnegative GalleryPicture.order validation and CHECK constraints for
       nonnegative pages.order, galleries.order and gallery_pictures.order.
       Keep tied/noncontiguous positions legal. Reject duplicate picture_id values
@@ -1339,6 +1339,23 @@ batches individually, keeping the complete suite green after each batch.
       the existing duplicate-selection system test to assert the new rejection
       behavior; preserve entered fields/422 feedback. Cover switching featured,
       remove/re-add, duplicate new/existing rows, failed saves and DB bypasses.
+      Completed 2026-11-26: migration `20261126063636` adds three nonnegative
+      order checks, unique gallery/picture membership and one-featured-per-gallery
+      partial uniqueness, removing the redundant gallery_id-only index. Gallery
+      and membership saves lock the gallery without discarding form edits;
+      validation overlays pending nested changes/removals onto current DB state.
+      Featured demotions clear the unique slot transactionally before autosave
+      promotions; Rails handles removals before replacement inserts. Raw order
+      inputs that cast to an unchanged integer are still validated. Ten new model/
+      request tests cover invariants, final-state validation, save ordering, stale
+      associations and 422/persistence behavior. Updated the duplicate-selection
+      browser test, Turbo history expectations and cover-query setup to follow
+      the new policy while preserving their original coverage. Migration up/down/
+      up and schema round-trip passed on disposable snapshot/schema databases;
+      a two-connection featured-edit probe produced one successful save and one
+      validation rejection. Full suite: 329 tests, 2,596 assertions, zero failures/
+      errors/skips, including 75 system tests. RuboCop passes for all nine changed
+      Ruby files. Production, the original audit database and dump are unchanged.
 - [ ] **5. Normalize names/titles and enforce case-insensitive identities.**
       Introduce a small concern for explicitly opted-in title/name attributes:
       strip surrounding whitespace, preserve internal whitespace/case, and do

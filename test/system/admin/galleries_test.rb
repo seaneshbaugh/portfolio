@@ -337,27 +337,47 @@ module Admin
       assert_equal pictures(:cowboy), gallery.featured_picture
     end
 
-    test "duplicate selections keep unique fields when removing and adding pictures" do
+    test "duplicate selections retain entered fields and can be corrected before saving" do
       visit new_admin_gallery_path
+
       fill_in "Name", with: "Repeated pictures"
       select_picture pictures(:conney), button: "Add Picture"
       select_picture pictures(:cowboy), button: "Add Picture"
       select_picture pictures(:conney), button: "Add Picture"
+
       within all(".gallery-picture")[1] do
         click_button "Remove picture"
       end
+
       select_picture pictures(:cowboy), button: "Add Picture"
+
       ids = all(".gallery-picture input[id]", visible: :all).map { |input| input[:id] }
+
       assert_equal ids.uniq, ids
       assert_selector ".gallery-picture", count: 3
+
       assert_selector ".gallery-picture img", count: 3 do |image|
         image.evaluate_script("this.complete && this.naturalWidth > 0")
       end
+
       click_button "Submit"
+
+      assert_text "has already been added to this gallery"
+      assert_field "Name", with: "Repeated pictures"
+      assert_selector ".gallery-picture", count: 3
+      assert_not Gallery.exists?(name: "Repeated pictures")
+
+      within all(".gallery-picture")[1] do
+        click_button "Remove picture"
+      end
+
+      click_button "Submit"
+
       gallery = Gallery.find_by!(name: "Repeated pictures")
+
       assert_current_path admin_gallery_path(gallery)
-      assert_equal [ pictures(:conney).id, pictures(:conney).id, pictures(:cowboy).id ], gallery.gallery_pictures.by_order.pluck(:picture_id)
-      assert_equal [ 0, 1, 2 ], gallery.gallery_pictures.by_order.pluck(:order)
+      assert_equal [ pictures(:conney).id, pictures(:cowboy).id ], gallery.gallery_pictures.by_order.pluck(:picture_id)
+      assert_equal [ 0, 1 ], gallery.gallery_pictures.by_order.pluck(:order)
     end
 
     test "validation preserves saved removals and reordered unsaved fields" do

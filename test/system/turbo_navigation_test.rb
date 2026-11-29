@@ -71,12 +71,15 @@ class TurboNavigationTest < ApplicationSystemTestCase
       assert_checked_field "Featured", visible: :all
       assert_unchecked_field "Visible", visible: :all
     end
+    within all(".gallery-picture").last do
+      click_button "Remove picture"
+    end
     select_picture pictures(:conney), button: "Add Picture"
-    assert_selector ".gallery-picture", count: 3
+    assert_selector ".gallery-picture", count: 2
     click_button "Submit"
     saved = Gallery.find_by!(name: "History gallery")
     assert_current_path admin_gallery_path(saved)
-    assert_equal [ pictures(:cowboy).id, pictures(:conney).id, pictures(:conney).id ], saved.gallery_pictures.by_order.pluck(:picture_id)
+    assert_equal [ pictures(:cowboy).id, pictures(:conney).id ], saved.gallery_pictures.by_order.pluck(:picture_id)
   end
 
   test "pending uploads are aborted before caching and can retry on Back" do

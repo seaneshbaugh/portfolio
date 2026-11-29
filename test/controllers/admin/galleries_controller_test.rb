@@ -156,5 +156,24 @@ module Admin
 
       assert_response :not_found
     end
+
+    test "invalid membership edits return 422 and preserve the stored gallery" do
+      gallery = galleries(:salt_plains)
+      original = gallery.gallery_pictures.order(:id).pluck(:id, :picture_id, :featured, :order)
+      invalid_edits = [
+        [ { picture_id: pictures(:conney).id } ],
+        [ { id: gallery_pictures(:cowboy).id, featured: true } ],
+        [ { id: gallery_pictures(:cowboy).id, order: -1 } ]
+      ]
+
+      invalid_edits.each do |memberships|
+        patch admin_gallery_path(gallery), params: { gallery: { name: "Unsaved gallery name", gallery_pictures_attributes: memberships } }
+
+        assert_response :unprocessable_entity
+        assert_select "input[name='gallery[name]'][value='Unsaved gallery name']"
+        assert_equal "Salt Plains", gallery.reload.name
+        assert_equal original, gallery.gallery_pictures.reload.order(:id).pluck(:id, :picture_id, :featured, :order)
+      end
+    end
   end
 end

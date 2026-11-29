@@ -45,4 +45,22 @@ class GalleryPictureTest < ActiveSupport::TestCase
     assert_equal "Invalid nested gallery", gallery.name
     assert_equal(-1, gallery.gallery_pictures.first.picture_id)
   end
+
+  test "standalone membership writes validate ordering duplicates and featured exclusivity" do
+    gallery = galleries(:salt_plains)
+    membership = GalleryPicture.new(gallery: gallery, picture: pictures(:conney), featured: true)
+
+    assert_not membership.save
+    assert membership.errors[:picture].any?
+    assert membership.errors[:featured].any?
+
+    membership = gallery_pictures(:cowboy)
+
+    [ nil, -1, "1.5", "invalid" ].each do |value|
+      membership.order = value
+
+      assert_not membership.save
+      assert membership.errors[:order].any?
+    end
+  end
 end
