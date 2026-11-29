@@ -1345,8 +1345,7 @@ batches individually, keeping the complete suite green after each batch.
       and membership saves lock the gallery without discarding form edits;
       validation overlays pending nested changes/removals onto current DB state.
       Featured demotions clear the unique slot transactionally before autosave
-      promotions; Rails handles removals before replacement inserts. Raw order
-      inputs that cast to an unchanged integer are still validated. Ten new model/
+      promotions; Rails handles removals before replacement inserts. Ten new model/
       request tests cover invariants, final-state validation, save ordering, stale
       associations and 422/persistence behavior. Updated the duplicate-selection
       browser test, Turbo history expectations and cover-query setup to follow
@@ -1356,7 +1355,7 @@ batches individually, keeping the complete suite green after each batch.
       validation rejection. Full suite: 329 tests, 2,596 assertions, zero failures/
       errors/skips, including 75 system tests. RuboCop passes for all nine changed
       Ruby files. Production, the original audit database and dump are unchanged.
-- [ ] **5. Normalize names/titles and enforce case-insensitive identities.**
+- [x] **5. Normalize names/titles and enforce case-insensitive identities.**
       Introduce a small concern for explicitly opted-in title/name attributes:
       strip surrounding whitespace, preserve internal whitespace/case, and do
       not touch HTML/CSS/JavaScript. Apply to Page/Post titles, Gallery name,
@@ -1372,6 +1371,24 @@ batches individually, keeping the complete suite green after each batch.
       database nonblank checks for required identities; don't duplicate every
       format/length validation in SQL. Reaudit whitespace-normalized conflicts
       with the exact Ruby normalization semantics before any backfill.
+      Completed 2026-11-29: NameNormalization wraps Rails normalizes with an
+      explicit normalizes_names opt-in; all five models strip surrounding
+      whitespace before validation/fallback/slugging while preserving case,
+      internal spacing and source content. Migration `20261129181900` replaces
+      the three case-sensitive title/name indexes with unique lower() indexes,
+      requires unique User/Picture slugs and adds selected nonblank identity
+      checks. Personal names and Picture titles remain nonunique. Exact Ruby
+      strip/PostgreSQL lower audits found no conflicts or repairs needed in the
+      snapshot clone or development DB. No backfill or slug rewrite was added.
+      Eight model tests and one browser workflow cover normalized saves, case
+      conflicts/corrections, same-record edits, filename fallback, nonunique
+      personal names/titles, legacy URL preservation and direct DB rejection.
+      User fixtures now supply their required slugs. The existing user-pagination
+      helper collects link paths in one browser operation to avoid observing a
+      changing Turbo DOM across individual href reads. Migration up/down/up and
+      isolated schema round-trip passed. Full suite: 338 tests, 2,676 assertions,
+      zero failures/errors/skips, including 76 system tests. RuboCop passes for
+      all ten changed Ruby files. Original audit DB, dump and production unchanged.
 - [ ] **6. Consolidate User email validation and database uniqueness.** Installed
       Devise 5.0.4 :validatable supplies email presence, format and case-sensitive
       uniqueness; format/uniqueness run on email changes and skip blanks. It also

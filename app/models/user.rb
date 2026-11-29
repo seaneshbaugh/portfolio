@@ -2,6 +2,7 @@
 
 class User < ApplicationRecord
   include FriendlyId
+  include NameNormalization
   include SlugNormalization
 
   scope :alphabetical, -> { order(:last_name, :first_name) }
@@ -33,6 +34,8 @@ class User < ApplicationRecord
 
   resourcify :other_users
 
+  normalizes_names :first_name, :last_name
+
   def self.ransackable_associations(auth_object = nil)
     %w[roles]
   end
@@ -51,7 +54,7 @@ class User < ApplicationRecord
   # potentially add duplicate roles or users_roles, but with the unique indexes
   # a concurrent call to add_user can raise, this ensures the call that lost the
   # race can retry gracefully. This is an issue with Rolify, and likely has to do
-  # with needing to maintain SQL database compatibility; nulls_not_distinct, which
+  # with needing to maintain SQL database portability; nulls_not_distinct, which
   # makes the unique index on roles work is Postgres only.
   def add_role(role_name, resource = nil)
     retried = false

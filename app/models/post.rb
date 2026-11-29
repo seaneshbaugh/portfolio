@@ -2,6 +2,7 @@
 
 class Post < ApplicationRecord
   include FriendlyId
+  include NameNormalization
   include SlugNormalization
 
   scope :alphabetical, -> { order(:title) }
@@ -10,8 +11,10 @@ class Post < ApplicationRecord
   scope :unpublished, -> { where(visible: false) }
 
   belongs_to :user
+  # Match tag_list's unowned tags without its per-record query through base_tags.
+  has_many :unowned_tags, -> { where(taggings: { tagger_id: nil }) }, through: :tag_taggings, source: :tag
 
-  validates :title, presence: true, length: { maximum: 255 }, uniqueness: true
+  validates :title, presence: true, length: { maximum: 255 }, uniqueness: { case_sensitive: false }
   validates :body, presence: true, length: { minimum: 4, maximum: 16_777_215 }, html: { allow_blank: true }
   validates :style, length: { maximum: 4_194_303 }, css: { allow_blank: true }
   validates :script, length: { maximum: 4_194_303 }, javascript: { allow_blank: true }
@@ -21,14 +24,13 @@ class Post < ApplicationRecord
 
   acts_as_taggable
 
-  # Match tag_list's unowned tags without its per-record query through base_tags.
-  has_many :unowned_tags, -> { where(taggings: { tagger_id: nil }) }, through: :tag_taggings, source: :tag
-
   friendly_id :title
 
   has_paper_trail
 
   resourcify
+
+  normalizes_names :title
 
   def self.ransackable_associations(auth_object = nil)
     %w[user]

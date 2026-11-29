@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_26_063636) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_181900) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -62,9 +62,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_063636) do
     t.boolean "visible", default: true, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["name"], name: "index_galleries_on_name", unique: true
+    t.index "lower((name)::text)", name: "index_galleries_on_lower_name", unique: true
     t.index ["slug"], name: "index_galleries_on_slug", unique: true
     t.check_constraint "\"order\" >= 0", name: "galleries_order_non_negative"
+    t.check_constraint "name::text ~ '[^[:space:]]'::text", name: "galleries_name_not_blank"
+    t.check_constraint "slug::text ~ '[^[:space:]]'::text", name: "galleries_slug_not_blank"
   end
 
   create_table "gallery_pictures", force: :cascade do |t|
@@ -106,9 +108,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_063636) do
     t.boolean "visible", default: true, null: false
     t.datetime "created_at", precision: nil
     t.datetime "updated_at", precision: nil
+    t.index "lower((title)::text)", name: "index_pages_on_lower_title", unique: true
     t.index ["slug"], name: "index_pages_on_slug", unique: true
-    t.index ["title"], name: "index_pages_on_title", unique: true
     t.check_constraint "\"order\" >= 0", name: "pages_order_non_negative"
+    t.check_constraint "slug::text ~ '[^[:space:]]'::text", name: "pages_slug_not_blank"
+    t.check_constraint "title::text ~ '[^[:space:]]'::text", name: "pages_title_not_blank"
   end
 
   create_table "pictures", force: :cascade do |t|
@@ -117,8 +121,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_063636) do
     t.text "caption", default: "", null: false
     t.datetime "created_at", precision: nil
     t.datetime "updated_at", precision: nil
-    t.string "slug"
-    t.index ["slug"], name: "index_pictures_on_slug"
+    t.string "slug", null: false
+    t.index ["slug"], name: "index_pictures_on_slug", unique: true
+    t.check_constraint "slug::text ~ '[^[:space:]]'::text", name: "pictures_slug_not_blank"
+    t.check_constraint "title ~ '[^[:space:]]'::text", name: "pictures_title_not_blank"
   end
 
   create_table "posts", force: :cascade do |t|
@@ -133,9 +139,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_063636) do
     t.boolean "visible", default: true, null: false
     t.datetime "created_at", precision: nil
     t.datetime "updated_at", precision: nil
+    t.index "lower((title)::text)", name: "index_posts_on_lower_title", unique: true
     t.index ["slug"], name: "index_posts_on_slug", unique: true
-    t.index ["title"], name: "index_posts_on_title", unique: true
     t.index ["user_id"], name: "index_posts_on_user_id"
+    t.check_constraint "slug::text ~ '[^[:space:]]'::text", name: "posts_slug_not_blank"
+    t.check_constraint "title::text ~ '[^[:space:]]'::text", name: "posts_title_not_blank"
   end
 
   create_table "roles", force: :cascade do |t|
@@ -190,10 +198,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_26_063636) do
     t.inet "last_sign_in_ip"
     t.datetime "created_at", precision: nil
     t.datetime "updated_at", precision: nil
-    t.string "slug"
+    t.string "slug", null: false
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
-    t.index ["slug"], name: "index_users_on_slug"
+    t.index ["slug"], name: "index_users_on_slug", unique: true
+    t.check_constraint "first_name::text ~ '[^[:space:]]'::text", name: "users_first_name_not_blank"
+    t.check_constraint "last_name::text ~ '[^[:space:]]'::text", name: "users_last_name_not_blank"
+    t.check_constraint "slug::text ~ '[^[:space:]]'::text", name: "users_slug_not_blank"
   end
 
   create_table "users_roles", id: false, force: :cascade do |t|

@@ -2,6 +2,7 @@
 
 class Page < ApplicationRecord
   extend FriendlyId
+  include NameNormalization
   include SlugNormalization
 
   scope :alphabetical, -> { order(:title) }
@@ -10,7 +11,7 @@ class Page < ApplicationRecord
   scope :published, -> { where(visible: true) }
   scope :reverse_alphabetical, -> { order(title: :desc) }
 
-  validates :title, presence: true, length: { maximum: 255 }, uniqueness: true
+  validates :title, presence: true, length: { maximum: 255 }, uniqueness: { case_sensitive: false }
   validates :body, presence: true, length: { maximum: 16_777_215 }, html: { allow_blank: true }
   validates :style, length: { maximum: 4_194_303 }, css: { allow_blank: true }
   validates :script, length: { maximum: 4_194_303 }, javascript: { allow_blank: true }
@@ -26,6 +27,8 @@ class Page < ApplicationRecord
   has_paper_trail
 
   resourcify
+
+  normalizes_names :title
 
   def self.ransackable_associations(auth_object = nil)
     []

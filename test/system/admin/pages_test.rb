@@ -12,6 +12,29 @@ module Admin
       sign_in @user
     end
 
+    test "case insensitive title conflicts retain the draft and can be corrected" do
+      visit new_admin_page_path
+
+      fill_in "Title", with: "  ABOUT  "
+      fill_in_ace "page_body", with: "<p>New normalized page.</p>"
+
+      click_button "Submit"
+
+      assert_text "Title has already been taken"
+      assert_field "Title", with: "  ABOUT  "
+      assert_equal 1, Page.where("lower(title) = ?", "about").count
+
+      fill_in "Title", with: "  A  normalized Title  "
+
+      click_button "Submit"
+
+      record = Page.find_by!(title: "A  normalized Title")
+
+      assert_current_path admin_page_path(record)
+      assert_equal "a-normalized-title", record.slug
+      assert_equal "<p>New normalized page.</p>", record.body
+    end
+
     test "page visibility changes persist and control anonymous navigation and direct access" do
       record = pages(:about)
 

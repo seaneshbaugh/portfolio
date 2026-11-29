@@ -2,6 +2,7 @@
 
 class Picture < ApplicationRecord
   include FriendlyId
+  include NameNormalization
   include SlugNormalization
   include Rails.application.routes.url_helpers
 
@@ -19,6 +20,8 @@ class Picture < ApplicationRecord
   friendly_id :timestamp
 
   resourcify
+
+  normalizes_names :title
 
   def self.ransackable_associations(auth_object = nil)
     []

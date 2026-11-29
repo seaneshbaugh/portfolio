@@ -248,7 +248,10 @@ module Admin
     private
 
     def displayed_user_paths
-      all("td.user-name a").map { |link| URI.parse(link[:href]).path }
+      # Read one DOM snapshot rather than separate href reads across Turbo renders.
+      page.evaluate_script(<<~JS)
+        Array.from(document.querySelectorAll("td.user-name a"), link => new URL(link.href).pathname)
+      JS
     end
 
     def assert_user_paging_filters

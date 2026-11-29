@@ -131,3 +131,33 @@ validation/save: one edit saved, the other returned validation errors, and exact
 one featured membership remained. Synthetic probe records were cleaned up.
 Database indexes independently reject duplicate/featured conflicts when ordinary
 model validation is bypassed. No production or Spaces requests were made.
+
+## Name/title normalization and identity rehearsal — 2026-11-29
+
+Read-only aggregate checks on the disposable snapshot clone and development DB
+found no blank required names/slugs, no names needing Ruby String#strip, no
+case-insensitive Page/Post title or Gallery name collisions after that stripping,
+and no duplicate User/Picture slugs. Case comparison used PostgreSQL lower(),
+matching the proposed indexes. No data repair, backfill or slug regeneration was
+necessary. Personal names and picture titles remain nonunique.
+
+Migration `20261129181900` applied, rolled back and reapplied on the snapshot
+clone. The old case-sensitive title/name unique indexes were restored on rollback.
+A schema load/dump in the disposable schema database preserved expression indexes,
+nonblank checks, required unique User/Picture slugs and legacy timestamp declarations.
+All rehearsal tasks set SKIP_TEST_DATABASE=1. The original audit database, dump
+and production were unchanged; no Spaces requests were made.
+
+The application uses NameNormalization with explicitly opted-in Rails normalizes
+attributes; it strips surrounding whitespace while preserving case/internal
+spacing and authoring source. Existing slugs are not bulk rewritten. Fixture User
+slugs are explicit because fixture insertion does not invoke FriendlyId callbacks.
+The browser workflow retains raw entered titles on invalid forms (Rails form
+builders use before-type-cast values), while model validation and saved values
+use the normalized title.
+
+Final verification: 338 tests, 2,676 assertions, no failures/errors/skips,
+including 76 system tests. RuboCop passes for ten changed Ruby files. An existing
+user-pagination browser helper now reads all link paths in one JavaScript operation
+rather than sampling href values in separate browser calls during Turbo rendering;
+its ordering and duplicate assertions are unchanged.

@@ -2,6 +2,7 @@
 
 class Gallery < ApplicationRecord
   extend FriendlyId
+  include NameNormalization
   include SlugNormalization
 
   scope :alphabetical, -> { order(:name) }
@@ -19,7 +20,7 @@ class Gallery < ApplicationRecord
 
   accepts_nested_attributes_for :gallery_pictures, allow_destroy: true
 
-  validates :name, presence: true, length: { maximum: 255 }, uniqueness: true
+  validates :name, presence: true, length: { maximum: 255 }, uniqueness: { case_sensitive: false }
   validates :description, length: { maximum: 16_777_215 }, html: { allow_blank: true }
   validates :order, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :visible, inclusion: { in: [ true, false ] }
@@ -32,6 +33,8 @@ class Gallery < ApplicationRecord
   has_paper_trail
 
   resourcify
+
+  normalizes_names :name
 
   def self.ransackable_associations(auth_object = nil)
     []
