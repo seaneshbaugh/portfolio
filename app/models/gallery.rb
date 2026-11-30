@@ -4,6 +4,7 @@ class Gallery < ApplicationRecord
   extend FriendlyId
   include NameNormalization
   include SlugNormalization
+  include OptionalTextNormalization
 
   scope :alphabetical, -> { order(:name) }
   scope :by_order, -> { order(:order) }
@@ -35,6 +36,7 @@ class Gallery < ApplicationRecord
   resourcify
 
   normalizes_names :name
+  normalizes_optional_text :description
 
   def self.ransackable_associations(auth_object = nil)
     []

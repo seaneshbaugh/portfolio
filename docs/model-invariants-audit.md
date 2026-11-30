@@ -190,3 +190,31 @@ The original audit database, dump and production were not modified.
 
 Final verification: 342 tests, 2,696 assertions, no failures/errors/skips,
 including 77 system tests. RuboCop passes for all six changed Ruby files.
+
+## Optional text and content-limit audit — 2026-11-29
+
+OptionalTextNormalization opts in only Page/Post style, script, meta_description
+and meta_keywords; Gallery description; Picture alt_text/caption; and Link
+description. Explicit nil becomes an empty string on writes, using Rails
+normalizes with apply_to_nil. Non-nil content, including surrounding/internal
+whitespace and source code, is preserved. Empty strings remain mutable for normal
+in-place text edits. Required fields and existing database NOT NULL/defaults are
+unchanged; no schema migration or backfill is needed.
+
+Page/Post body/style/script now each permit up to 1,048,576 characters, rather
+than a byte/request-size cap. Post body and Link text retain presence but lose
+their minimum lengths. Other maximum lengths remain unchanged; Contact is untouched.
+Read-only aggregate checks on the disposable snapshot clone and development DB
+found zero fields over the new limits. The largest snapshot body is 54,595
+characters, style is 1,933, and scripts are empty. No production or Spaces requests
+were made, and the original audit DB/dump were not modified.
+
+Focused coverage uses persisted nil create/update examples for all opted-in
+fields, exact source round trips, mutable in-place edits, short nonblank content,
+required-field rejection and JSON-null Page requests. Boundary tests exercise
+both models at/above the limit with multibyte body text, distinguishing characters
+from bytes; whitespace-only CSS/JS skip syntax subprocesses and no large rows
+are persisted by the boundary checks.
+
+Final verification: 347 tests, 2,749 assertions, no failures/errors/skips,
+including 77 system tests. RuboCop passes for all eight changed Ruby files.

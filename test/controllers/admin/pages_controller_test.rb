@@ -11,6 +11,28 @@ module Admin
       sign_in users(:sean_eshbaugh)
     end
 
+    test "JSON null optional text creates and updates a page as empty strings" do
+      optional = { style: nil, script: nil, meta_description: nil }
+
+      assert_difference "Page.count", 1 do
+        post admin_pages_path, params: { page: optional.merge(title: "Nullable optional page", body: "<p>Original content.</p>") }, as: :json
+      end
+
+      assert_response :see_other
+
+      record = Page.find_by!(title: "Nullable optional page")
+
+      assert_equal [ "", "", "" ], record.attributes.values_at("style", "script", "meta_description")
+
+      record.update!(style: "p { color: teal; }", script: "window.pageText = true;", meta_description: "Description")
+
+      patch admin_page_path(record), params: { page: optional.merge(body: "<p>Updated content.</p>") }, as: :json
+
+      assert_response :see_other
+      assert_equal [ "", "", "" ], record.reload.attributes.values_at("style", "script", "meta_description")
+      assert_equal "<p>Updated content.</p>", record.body
+    end
+
     test "invalid colors return form errors on create and update without changing stored pages" do
       page = pages(:about)
       original_color = page.color

@@ -1418,21 +1418,35 @@ batches individually, keeping the complete suite green after each batch.
       changing its scope/query behavior. Full suite: 342 tests, 2,696 assertions,
       zero failures/errors/skips, including 77 system tests. RuboCop passes for
       all six changed Ruby files. Production and original audit DB/dump unchanged.
-- [ ] **7. Make optional text consistently textual and revise content limits.**
+- [x] **7. Make optional text consistently textual and revise content limits.**
       Explicitly normalize nil to empty string for optional NOT NULL text fields:
       Page/Post style, script, meta_description and meta_keywords; Gallery
       description; Picture alt_text/caption; Link description. Keep required
       fields required; do not stringify arbitrary objects or strip source content.
       Remove Post.body and Link.text minimum lengths, retaining presence and
-      existing maximums except Page/Post body/style/script. Proposed model limit:
+      existing maximums except Page/Post body/style/script. Model limit:
       1,048,576 characters per body/style/script field (Rails length semantics,
-      approximately 1 MiB for ASCII, not a byte/request-size limit); confirm this
-      distinction before implementation if a strict byte cap is wanted. Leave
+      approximately 1 MiB for ASCII, not a byte/request-size limit). Leave
       other maximums unchanged unless a concrete reason emerges. Keep database
       NOT NULL defaults and selected structural checks; no blanket length-check
       expansion. Exercise explicit nil create/update, editor source preservation,
       short nonblank values and boundary lengths without subprocess-parsing huge
       fixtures unnecessarily. Contact remains disabled and outside this batch.
+
+      Completed 2026-11-29: OptionalTextNormalization uses explicit opt-ins and
+      apply_to_nil to turn nil into mutable empty strings while preserving all
+      non-nil source text. Page/Post MAX_CONTENT_LENGTH is 1,048,576 characters
+      for body/style/script; removed Post.body and Link.text minimum lengths,
+      retaining presence and other maximums. No migration, backfill, default or
+      database-constraint changes. Read-only snapshot/development audits found
+      zero content fields over the new limits. Four model tests and one Page
+      request test cover persisted nil create/update, whitespace/in-place source
+      edits, short content, required fields and JSON nulls. Multibyte boundary
+      inputs verify characters rather than bytes; blank CSS/JS avoid huge syntax
+      subprocess work and no large boundary records are saved. Full suite:
+      347 tests, 2,749 assertions, zero failures/errors/skips, including 77 system
+      tests. RuboCop passes for all eight changed Ruby files. Contact, production
+      and original audit DB/dump remain unchanged.
 
 ## 12. Follow-up: application validator and upload hardening
 

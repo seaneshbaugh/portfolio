@@ -4,6 +4,7 @@ class Picture < ApplicationRecord
   include FriendlyId
   include NameNormalization
   include SlugNormalization
+  include OptionalTextNormalization
   include Rails.application.routes.url_helpers
 
   has_many :gallery_pictures, inverse_of: :picture, dependent: :destroy
@@ -22,6 +23,7 @@ class Picture < ApplicationRecord
   resourcify
 
   normalizes_names :title
+  normalizes_optional_text :alt_text, :caption
 
   def self.ransackable_associations(auth_object = nil)
     []
