@@ -178,5 +178,32 @@ module Admin
       assert_equal original_date, link.reload.published_at
       assert_not_equal attributes[:text], link.text
     end
+
+    test "invalid URLs return 422 and preserve create and update drafts" do
+      record = links(:seaneshbaugh)
+      original_url = record.url
+
+      [ "mailto:not-an-address", "javascript:alert(1)", "https://", "https://example.test/" + "a" * 2048 ].each do |url|
+        attributes = { text: "Entered URL draft", url: url, description: "Kept description", published_at: "2026-11-29", visible: true }
+
+        assert_no_difference "Link.count" do
+          post admin_links_path, params: { link: attributes }
+        end
+
+        assert_response :unprocessable_entity
+        assert_select ".flash-message", text: /URL (is not a valid URL|is too long)/
+        assert_select "input[name='link[text]'][value='Entered URL draft']"
+
+        assert_select "input[name='link[url]']" do |inputs|
+          assert_equal url, inputs.first["value"]
+        end
+
+        patch admin_link_path(record), params: { link: attributes }
+
+        assert_response :unprocessable_entity
+        assert_equal original_url, record.reload.url
+        assert_not_equal attributes[:text], record.text
+      end
+    end
   end
 end

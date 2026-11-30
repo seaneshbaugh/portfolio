@@ -1455,7 +1455,7 @@ not authorization to choose unconfirmed upload limits or rewrite the authoring
 format. Add focused custom-rule tests plus representative system/request paths;
 keep trusted-author HTML/CSS/JavaScript and public signed image reads working.
 
-- [ ] **1. Correct URL validation.** In UrlValidator, retain HTTP, HTTPS and FTP
+- [x] **1. Correct URL validation.** In UrlValidator, retain HTTP, HTTPS and FTP
       host-based URLs and support hostless mailto with explicit recipient syntax.
       Decide handling of multiple recipients, query headers, internationalized
       addresses/hosts and scheme case using URI's actual parsed forms. Reject
@@ -1463,6 +1463,25 @@ keep trusted-author HTML/CSS/JavaScript and public signed image reads working.
       errors. Add a 2,048-character Link.url maximum; don't add this as a blanket
       SQL check. Cover a real mailto link round trip and ordinary FTP/HTTP links,
       blanks/malformed addresses, forbidden schemes and length boundaries.
+      Completed 2026-11-29: replaced the host-required regex with scheme-specific
+      URI validation. HTTP/HTTPS/FTP require a host and valid nonzero port;
+      schemes are case-insensitive and URL text is preserved. Mailto supports
+      comma-separated practical ASCII mailboxes, path or to/cc/bcc recipients,
+      conventional query headers and UTF-8 encoded subject/body text; plus signs
+      are preserved. Rejects empty/malformed recipient entries, fragments, bad
+      escapes/query fields and non-body CR/LF. Raw Unicode IRIs, SMTPUTF8 local
+      parts, quoted mailboxes and display names are outside the supported subset;
+      use punycode domains and encoded path/query text. Policy details are in
+      docs/model-invariants-audit.md. Custom messages, narrowed allowed schemes
+      and allow_blank remain available. Link URLs require presence and now have
+      a 2,048-character model maximum; no schema migration or rewriting. Added
+      the missing default URL error translation. Read-only local audits found
+      zero existing invalid/oversized links. Six validator tests, two Link tests,
+      one request test and one browser workflow cover syntax/options/types,
+      persistence/limits, 422 draft preservation and public mailto/FTP hrefs.
+      Full suite: 357 tests, 2,926 assertions, zero failures/errors/skips, including
+      78 system tests. RuboCop passes for all six changed Ruby files. No production
+      changes, external URL fetches or Spaces requests.
 - [ ] **2. Replace the ad hoc CSS color regex with a defined parser policy.**
       Aim to accept valid standalone color literals, including modern functional
       syntax, with named colors optional pending owner confirmation. Evaluate a

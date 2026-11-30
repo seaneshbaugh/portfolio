@@ -218,3 +218,36 @@ are persisted by the boundary checks.
 
 Final verification: 347 tests, 2,749 assertions, no failures/errors/skips,
 including 77 system tests. RuboCop passes for all eight changed Ruby files.
+
+## URL validation policy and audit — 2026-11-29
+
+URL syntax is checked locally using the installed Ruby URI parser; no URLs or DNS
+records are fetched. HTTP/HTTPS/FTP require a nonempty host and port 1–65535.
+Parsed schemes are case-insensitive; original URL strings are retained on save.
+Link.url now has a 2,048-character model maximum; no SQL/schema change is needed.
+
+Mailto supports comma-separated ASCII dot-atom recipients in the path or to/cc/bcc
+query fields, with at least one recipient required. Empty entries, malformed local
+parts/domains, fragments and malformed query fields are rejected. Common header
+names and extension names such as X-Reference are accepted. Non-body headers
+reject encoded CR/LF; body text permits encoded line breaks. Percent decoding
+preserves literal plus signs and validates UTF-8 query text.
+
+This is a practical mailbox subset, not all RFC email address syntax: quoted
+local parts, display names and SMTPUTF8 local parts are unsupported. Use punycode
+domains and percent-encoded UTF-8 path/query text rather than raw Unicode IRIs.
+The mailto syntax reference is [RFC 6068](https://www.rfc-editor.org/rfc/rfc6068.html);
+Ruby URI::MailTo.build performs component checks that URI.parse alone skips.
+Allowed-schemes options narrow the implemented scheme list; custom messages and
+allow_blank remain supported, while Link separately requires its URL.
+
+Read-only local snapshot/development audits found zero existing links failing
+this policy and zero over the new length limit. No stored URLs were rewritten.
+Coverage includes malformed inputs, wrong value types, case/encoding/query rules,
+raw URL persistence, length boundaries, create/update 422 draft preservation and
+an admin-to-public mailto/FTP browser workflow. The default URL error translation
+is now supplied instead of displaying a missing-translation message. Production,
+Spaces, the original audit database and dump remain unchanged.
+
+Final verification: 357 tests, 2,926 assertions, no failures/errors/skips,
+including 78 system tests. RuboCop passes for all six changed Ruby files.

@@ -9,6 +9,51 @@ module Admin
 
     setup { sign_in users(:sean_eshbaugh) }
 
+    test "mailto and FTP links survive admin forms and render as public links" do
+      url = "mailto:owner+photos@example.test?subject=Portfolio%20question&body=C%2B%2B%0D%0AHello"
+
+      visit new_admin_link_path
+
+      fill_in "Text", with: "Portfolio contact link"
+      fill_in "link_url", with: url
+      fill_in "link_published_at", with: "2026-11-29"
+      fill_in "link_tag_list", with: "url-validation"
+
+      click_button "Submit"
+
+      record = Link.find_by!(text: "Portfolio contact link")
+
+      assert_current_path admin_link_path(record)
+      assert_equal url, record.reload.url
+
+      visit edit_admin_link_path(record)
+
+      assert_field "link_url", with: url
+
+      with_anonymous_browser do
+        visit links_path(tag: "url-validation")
+
+        assert_link record.text, href: url
+      end
+
+      visit edit_admin_link_path(record)
+
+      ftp_url = "ftp://example.test/photos/image.jpg"
+
+      fill_in "link_url", with: ftp_url
+
+      click_button "Submit"
+
+      assert_current_path edit_admin_link_path(record)
+      assert_equal ftp_url, record.reload.url
+
+      with_anonymous_browser do
+        visit links_path(tag: "url-validation")
+
+        assert_link record.text, href: ftp_url
+      end
+    end
+
     test "a blank date preserves the edited link until correction and its saved C++ tag is usable publicly" do
       record = links(:seaneshbaugh)
 

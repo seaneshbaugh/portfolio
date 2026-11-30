@@ -10,7 +10,7 @@ class Link < ApplicationRecord
 
   validates :published_at, presence: true
   validates :text, presence: true, length: { maximum: 255 }
-  validates :url, presence: true, url: { allow_blank: true }
+  validates :url, presence: true, length: { maximum: 2048 }, url: { allow_blank: true }
   validates :description, length: { maximum: 2047 }
   validates :visible, inclusion: { in: [ true, false ] }
 

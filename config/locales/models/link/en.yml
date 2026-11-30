@@ -16,5 +16,7 @@ en:
       models:
         link:
           attributes:
+            url:
+              invalid: "is not a valid URL"
             visible:
               inclusion: "must be true or false"
