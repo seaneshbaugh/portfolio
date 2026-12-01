@@ -45,7 +45,7 @@ class ApplicationPresenter
     if @object.respond_to?(:updated_at) && @object.updated_at.present?
       @object.updated_at.strftime(time_format)
     else
-      "N/A"
+      t("na")
     end
   end
 
