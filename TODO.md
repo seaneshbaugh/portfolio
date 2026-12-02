@@ -1482,25 +1482,31 @@ keep trusted-author HTML/CSS/JavaScript and public signed image reads working.
       Full suite: 357 tests, 2,926 assertions, zero failures/errors/skips, including
       78 system tests. RuboCop passes for all six changed Ruby files. No production
       changes, external URL fetches or Spaces requests.
-- [ ] **2. Replace the ad hoc CSS color regex with a defined parser policy.**
-      Aim to accept valid standalone color literals, including modern functional
-      syntax, with named colors optional pending owner confirmation. Evaluate a
-      maintained standards-aware parser using representative hex, rgb/hsl,
-      hwb, lab/lch, oklab/oklch, color() and color-mix() inputs; inspect support
-      rather than assuming the existing npm CSS parser validates values. Decide
-      context-dependent var()/currentColor, CSS-wide keywords and relative colors
-      separately: valid CSS syntax may not resolve to a concrete standalone color.
-      Validate one complete value and reject declaration injection/trailing tokens.
-      Check compatibility with Page's native color input, contrast_color helper/PagePresenter
-      and public inline-style rendering before selecting a library or changing
-      the UI. Don't build an ever-growing regex or add a headless-browser runtime
-      dependency without discussion. Preserve safe nil/error handling.
+- [x] **2. Replace the ad hoc CSS color regex with a defined parser policy.**
+      Implemented with CSS Tree and @asamuzakjp/css-color, using the existing Node
+      runtime without a browser/DOM dependency. Supports all 148 named colors,
+      transparent/currentColor/system colors, CSS-wide keywords, modern absolute
+      and relative functions, and var() with syntactically checked fallbacks.
+      Variable-containing functions defer computed color validity to the browser.
+      Requires one complete single-line value; rejects malformed delimiters,
+      declaration injection and trailing top-level values. Nil/types/allow_blank
+      remain safe. Parser results use a bounded process-local cache.
+      Page keeps its existing unbounded varchar column; the admin color input
+      is now a text field with a non-submitted replacement color picker. The picker
+      synchronizes opaque three/six-digit hex without rewriting other CSS values.
+      A separate decorative swatch and ordinary text label replace hex-only contrast calculation, while public inline styles
+      preserve the authored value. Production's frozen-lockfile runtime dependency
+      subset was installed and checked independently. Focused coverage includes all
+      names, modern/contextual values, invalid requests and browser round trips.
+      See docs/model-invariants-audit.md for the policy and parser limitations.
+      Full suite: 361 tests, 3,195 assertions, no failures/errors/skips, including
+      79 system tests. Ruby lint and JavaScript syntax checks pass.
 - [ ] **3. Make syntax-validator subprocess failures explicit.** Use argv-form
       node --check in JavascriptValidator, inspect exit status and distinguish
       syntax errors from unavailable/crashed subprocesses. Define bounded execution
       and cleanup behavior; preserve tempfile safety and useful line diagnostics.
-      Apply the failure/timeout policy to CssValidator too. Verify supported
-      authoring syntax against the installed parser; HTML syntax validation remains
+      Apply the failure/timeout policy to CssValidator and CssColorValidator too.
+      Verify supported authoring syntax against the installed parser; HTML syntax validation remains
       separate from sanitization. Test valid/invalid source and representative
       subprocess failures without depending on fragile exact Node stderr wording.
 - [ ] **4. Enforce a server-side image upload policy.** Agree supported formats,

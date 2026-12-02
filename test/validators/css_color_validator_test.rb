@@ -42,6 +42,62 @@ class CssColorValidatorTest < ActiveSupport::TestCase
     end
   end
 
+  test "named colors special keywords and modern color functions are supported" do
+    colors = %w[
+      aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue
+      blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson
+      cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta
+      darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray
+      darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick
+      floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey
+      honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon
+      lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink
+      lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow
+      lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple
+      mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue
+      mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid
+      palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum
+      powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown
+      seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen
+      steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen
+    ]
+
+    assert_equal 148, colors.length
+
+    colors += %w[transparent currentColor Canvas CanvasText AccentColor AccentColorText
+      LinkText VisitedText ActiveText ButtonFace ButtonText ButtonBorder Field FieldText
+      GrayText Highlight HighlightText SelectedItem SelectedItemText Mark MarkText
+      inherit initial unset revert revert-layer]
+    colors += [ "ReBeCcApUrPlE", "rgb(255 0 0 / 50%)", "hsl(120deg 50% 50%)",
+      "hwb(120 10% 20%)", "lab(50% 20 30)", "lch(50% 30 120)",
+      "oklab(60% 0.1 0.1)", "oklch(60% 0.2 30)", "color(display-p3 1 0 0)",
+      "color-mix(in oklab, red 25%, blue)", "rgb(from red r g b / 50%)",
+      "light-dark(white, black)", "var(--page-color)", "var(--page-color, teal)",
+      "var(--page-color, var(--fallback, red))", "rgb(var(--channels) / 50%)" ]
+
+    colors.each do |color|
+      assert DummyClass.new(color: color).valid?, "Expected #{color.inspect} to be valid"
+    end
+  end
+
+  test "malformed values incomplete functions and extra declarations are rejected" do
+    [ "unknowncolor", "#12345", "rgb(nope)", "rgb(1 2 3", "rgb(1 2 3))",
+      "var(--color", "var(color)", "var(--color red)", "var(--color) red",
+      "red blue", "rgb(1 2 3) garbage", "red !important", "red; background: black",
+      "var(--color, red; background: black)", "var(--color, red !important)", "url(https://example.com)",
+      "red/*", "var(--color, {red})" ].each do |color|
+
+      assert_not DummyClass.new(color: color).valid?, "Expected #{color.inspect} to be invalid"
+    end
+  end
+
+  test "variable colors defer substituted value validity to the browser" do
+    # A channel list or a nested fallback can only be type checked after CSS
+    # custom properties are resolved in the element's cascade.
+    assert DummyClass.new(color: "rgb(var(--channels))").valid?
+    assert DummyClass.new(color: "var(--color,)").valid?
+  end
+
   test "allow_blank continues to accept absent optional colors" do
     [ nil, "", " " ].each do |color|
       assert OptionalDummyClass.new(color: color).valid?

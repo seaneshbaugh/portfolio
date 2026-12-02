@@ -12,6 +12,111 @@ module Admin
       sign_in @user
     end
 
+    test "the replacement picker synchronizes opaque hex without changing other authored colors" do
+      record = pages(:about)
+
+      visit edit_admin_page_path(record)
+
+      assert_field "Choose a replacement color", with: record.color
+      assert_no_selector "#page_color_picker[name]"
+      assert_equal [ "page[color]" ], find("#page_color").evaluate_script("Array.from(new FormData(this.form).keys()).filter(name => name.includes('color'))")
+
+      fill_in "Color", with: "#AbC"
+
+      assert_field "Choose a replacement color", with: "#aabbcc"
+      assert_field "Color", with: "#AbC"
+
+      fill_in "Color", with: "#123456"
+
+      assert_field "Choose a replacement color", with: "#123456"
+
+      [ "hsl(120 50% 50%)", "rebeccapurple", "var(--page-color)", "invalid" ].each do |color|
+        fill_in "Color", with: color
+
+        assert_field "Choose a replacement color", with: "#123456"
+        assert_field "Color", with: color
+      end
+
+      # Paste alpha hex atomically: typing it character by character passes
+      # through valid three/six-digit prefixes, which legitimately sync the picker.
+      [ "#abcd", "#abcdef12" ].each do |color|
+        find("#page_color").execute_script(<<~JS, color)
+          this.value = arguments[0];
+          this.dispatchEvent(new Event("input", { bubbles: true }));
+        JS
+
+        assert_field "Choose a replacement color", with: "#123456"
+        assert_field "Color", with: color
+      end
+
+      # Native OS picker dialogs cannot be driven by Selenium. Emit the same
+      # input event as a selection to exercise the controller's picker wiring.
+      find("#page_color_picker").execute_script(<<~JS)
+        this.value = "#2468ac";
+        this.dispatchEvent(new Event("input", { bubbles: true }));
+      JS
+
+      assert_field "Color", with: "#2468ac"
+
+      click_button "Submit"
+
+      assert_current_path edit_admin_page_path(record)
+      assert_equal "#2468ac", record.reload.color
+      assert_field "Choose a replacement color", with: "#2468ac"
+
+      fill_in "Color", with: "hsl(120 50% 50%)"
+
+      click_button "Submit"
+
+      assert_current_path edit_admin_page_path(record)
+      assert_equal "hsl(120 50% 50%)", record.reload.color
+      assert_field "Color", with: record.color
+    end
+
+    test "non-hex colors survive editing and public rendering while invalid colors preserve the draft" do
+      record = pages(:about)
+
+      [ "rebeccapurple", "oklch(60% 0.2 30)", "var(--page-color, teal)", "inherit" ].each do |color|
+        visit edit_admin_page_path(record)
+
+        fill_in "Color", with: color
+
+        click_button "Submit"
+
+        assert_current_path edit_admin_page_path(record)
+        assert_equal color, record.reload.color
+        assert_field "Color", with: color
+
+        visit admin_page_path(record)
+
+        assert_text color
+
+        with_anonymous_browser do
+          visit page_path(record)
+
+          assert_selector ".page-header h1", text: record.title
+          assert_equal "color: #{color}", find(".page-header h1").evaluate_script("this.getAttribute('style')")
+        end
+      end
+
+      visit edit_admin_page_path(record)
+
+      fill_in "Color", with: "red; background: black"
+
+      click_button "Submit"
+
+      assert_text "Color must be a valid CSS color"
+      assert_field "Color", with: "red; background: black"
+      assert_equal "inherit", record.reload.color
+
+      fill_in "Color", with: "CanvasText"
+
+      click_button "Submit"
+
+      assert_current_path edit_admin_page_path(record)
+      assert_equal "CanvasText", record.reload.color
+    end
+
     test "case insensitive title conflicts retain the draft and can be corrected" do
       visit new_admin_page_path
 

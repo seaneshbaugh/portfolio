@@ -9,9 +9,13 @@
   .space-y-1
     = f.label :order
     = f.number_field :order
-  .space-y-1
-    = f.label :color
-    = f.color_field :color
+  .space-y-3{ data: { controller: 'color-picker' } }
+    .space-y-1
+      = f.label :color
+      = f.text_field :color, data: { color_picker_target: 'input', action: 'input->color-picker#syncPicker' }
+    .space-y-1
+      = f.label :color, t('admin.pages.form.choose_replacement_color'), for: 'page_color_picker'
+      = f.color_field :color, name: nil, id: 'page_color_picker', value: '#000000', data: { color_picker_target: 'picker', action: 'input->color-picker#pickColor' }
   %p
     = f.label :show_in_menu do
       = f.check_box :show_in_menu

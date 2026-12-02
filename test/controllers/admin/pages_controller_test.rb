@@ -38,7 +38,7 @@ module Admin
       original_color = page.color
       original_title = page.title
 
-      [ nil, "", "invalid\n#abcdef" ].each do |color|
+      [ nil, "", "invalid\n#abcdef", "red; background: black" ].each do |color|
         attributes = { title: "Page with invalid color", body: "<p>Keep this body.</p>", color: color }
 
         assert_no_difference "Page.count" do

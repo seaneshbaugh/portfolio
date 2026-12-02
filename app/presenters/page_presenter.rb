@@ -5,8 +5,6 @@ class PagePresenter < ApplicationPresenter
   include Linkable
   include MetaContentable
 
-  delegate :contrast_color, to: :@template
-
   def initialize(page, template)
     super
 
@@ -14,7 +12,14 @@ class PagePresenter < ApplicationPresenter
   end
 
   def color_text
-    tag.span(@page.color, style: "background: #{@page.color}; color: #{contrast_color(@page.color)}; padding: 3px;") if @page.color.present?
+    return if @page.color.blank?
+
+    tag.span(class: "inline-flex items-center gap-2") do
+      @template.safe_join([
+        tag.span("", class: "inline-block size-5 rounded border border-slate-300", style: "background-color: #{@page.color}", aria: { hidden: true }),
+        tag.span(@page.color)
+      ])
+    end
   end
 
   def header_style

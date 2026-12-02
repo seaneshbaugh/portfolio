@@ -251,3 +251,68 @@ Spaces, the original audit database and dump remain unchanged.
 
 Final verification: 357 tests, 2,926 assertions, no failures/errors/skips,
 including 78 system tests. RuboCop passes for all six changed Ruby files.
+
+## CSS color parser policy — 2026-11-29
+
+The owner approved all 148 named colors, transparent/currentColor and system
+colors, CSS-wide keywords (inherit/initial/unset/revert/revert-layer), and custom
+properties via var(). Modern absolute functions and relative colors are also
+accepted. Values remain authored CSS strings; the server does not try to resolve
+the cascade, custom properties, system palette, or a concrete RGB color.
+
+CSS Tree 3.2.1 tokenizes/parses one complete value and matches the color property
+grammar, including system and CSS-wide keywords. @asamuzakjp/css-color 7.2.0
+adds relative-color support. Evaluation found that CSS Tree cannot grammar-match
+a tree containing var(), while css-color's specifiedValue option incorrectly
+rejects relative rgb() percentage alpha. The implementation therefore uses
+css-color's default isColor check for non-variable values. Neither library
+requires a browser, a DOM, network access, or a new runtime beyond existing Node.
+The production Docker dependency subset includes both libraries and was installed
+with the frozen lockfile in an isolated temporary directory for verification.
+
+Variable-containing color functions are checked structurally: one top-level var()
+or supported color function, valid custom-property names/fallback syntax and
+balanced delimiters. Their final color type is deferred until substitution, as
+in CSS; an undefined variable, empty fallback or unsuitable substituted channel
+list can still produce an invalid computed color. Variable values are not a
+promise of a usable color in every element's CSS context.
+
+The application intentionally requires a single-line complete value. Control
+characters, missing delimiters, trailing top-level values, declaration separators,
+!important, URL/string/block tokens and parser recovery nodes are rejected. The
+existing unbounded character-varying column is retained, without introducing a
+new length restriction. No schema change or content normalization is needed.
+
+The admin form now uses a text field, preserving non-hex values on edit. Color
+labels use a separate decorative swatch instead of computing contrasting text
+from hex-only helpers. Public header/navigation inline CSS retains the authored
+value for browser resolution. The old hex helpers have no remaining callers;
+they are not used to validate or render these new values.
+
+Coverage includes all 148 names, representative system/CSS-wide keywords,
+modern/relative syntax, nested variables, nil/types, malformed/injected values,
+presenter swatches, and rejected create/update requests. A browser workflow
+saves/reopens named, modern, variable and inherited colors, checks anonymous public markup, and corrects a rejected injected value.
+No production database, original snapshot/dump or Spaces objects were touched.
+
+Final verification: 361 tests, 3,195 assertions, no failures/errors/skips,
+including 79 system tests. RuboCop passes for all six changed Ruby files, and
+the Node parser passes its JavaScript syntax check.
+
+
+### Replacement color picker — 2026-11-30
+
+A small Stimulus controller now connects the submitted text field to a native
+color picker labeled "Choose a replacement color". The picker has no name and
+is absent from FormData. Choosing a color immediately updates the text field;
+connecting the controller or typing opaque three/six-digit hex updates the
+picker without rewriting the text. Other complete CSS values leave its current
+selection unchanged; non-hex initial values use the picker's default black.
+Typing alpha hex can pass through valid opaque prefixes, while pasting a complete
+alpha value leaves the picker unchanged. Neither path normalizes the authored text.
+
+All eight admin page system tests pass (129 assertions), including synchronization,
+non-submission, Turbo reconnect after save and existing non-hex public round trips.
+Ruby lint and the controller's JavaScript syntax check pass. The browser test
+simulates the input event from a color selection; native OS picker dialogs are
+not automated.

@@ -14,3 +14,5 @@ en:
         insert_picture: "Insert Picture"
       edit:
         title: "Edit Page"
+      form:
+        choose_replacement_color: "Choose a replacement color"

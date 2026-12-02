@@ -2,10 +2,12 @@
   "name": "portfolio",
   "private": true,
   "dependencies": {
+    "@asamuzakjp/css-color": "^7.2.0",
     "@hotwired/stimulus": "^3.2.2",
     "@rails/activestorage": "~8.1.400",
     "ace-builds": "^1.45.2",
     "css": "^3.0.0",
+    "css-tree": "^3.2.1",
     "glightbox": "^3.3.1"
   },
   "devDependencies": {
