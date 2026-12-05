@@ -2,28 +2,25 @@
 
 class JavascriptValidator < ActiveModel::EachValidator
   def validate_each(record, attribute, value)
-    Tempfile.open([ "script-validation", ".js" ]) do |script|
+    Tempfile.create([ "script-validation", ".cjs" ]) do |script|
       script.write(value)
       script.flush
 
-      _stdout, stderr, _status = Open3.capture3("node -c #{script.path}")
+      result = SyntaxValidatorProcess.run("node", "--check", script.path)
 
-      if stderr.present?
-        stderr.sub!("#{script.path}:", "")
+      return if result.status.success?
 
-        preamble = "(function (exports, require, module, __filename, __dirname) { "
+      # Only a normal syntax-check exit with a diagnostic for our source file is
+      # an author error. Crashes, missing files and unfamiliar output are outages.
+      diagnostic = result.stderr.match(/\A#{Regexp.escape(script.path)}:(\d+)\r?\n(.*?)\n(SyntaxError: [^\r\n]+)/m)
 
-        if stderr.include?(preamble)
-          stderr.sub!(preamble, "")
-          stderr.sub!("                                                             ^", "^")
-        end
-
-        lines = stderr.split("    at ", 2).first.split("\n")
-
-        message = "#{lines.last} at line #{lines.first}\n #{lines[1..-2].join("\n")}".strip
-
-        record.errors.add(attribute, message)
+      unless result.status.exitstatus == 1 && diagnostic
+        raise SyntaxValidatorProcess::Failure, "checker exited unsuccessfully (#{result.status}): #{result.stderr}"
       end
+
+      record.errors.add(attribute, "#{diagnostic[3]} at line #{diagnostic[1]}\n #{diagnostic[2].rstrip}")
     end
+  rescue SyntaxValidatorProcess::Failure => error
+    SyntaxValidatorProcess.unavailable(record, attribute, "JavaScript", error)
   end
 end

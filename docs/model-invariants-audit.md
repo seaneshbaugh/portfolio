@@ -316,3 +316,62 @@ non-submission, Turbo reconnect after save and existing non-hex public round tri
 Ruby lint and the controller's JavaScript syntax check pass. The browser test
 simulates the input event from a color selection; native OS picker dialogs are
 not automated.
+
+
+## Syntax-checker subprocess policy — 2026-12-01
+
+JavaScript, CSS and color validation share SyntaxValidatorProcess. It passes an
+argument vector directly to Open3 (no shell), with stdin data and concurrent
+readers for stdout/stderr. Each invocation has a five-second timeout covering
+pipe writes/reads and child completion, and a 64 KiB limit on each captured stream.
+On every exit path cleanup kills the POSIX process group, closes pipe handles,
+joins the worker threads and lets Open3 reap its direct child. This uses the
+application's existing Linux/Docker runtime; no new dependency is required.
+
+A missing executable, dependency failure, signal/non-syntax exit, timeout,
+excessive output or malformed parser response produces the localized
+syntax_checker_unavailable validation error. Details are logged server-side;
+the form says the checker is unavailable and asks the author to retry. It does
+not claim the authored source is invalid. Successful stderr warnings do not
+become validation errors. Color syntax results retain the bounded cache, but
+exceptions escape its fetch block so transient failures are never cached.
+
+JavaScript uses argv-form node --check with a Tempfile.create .cjs source file.
+Unlike Tempfile.open, the block removes the file immediately, including on
+checker failures. The suffix disables Node's automatic ESM detection: page/post
+scripts are rendered as inline classic scripts, not modules. A normal exit 1
+with a SyntaxError diagnostic for the exact source file is an author error;
+other failures are operational. Diagnostics retain the line, source and caret
+without hard-coding Node's full error prose or version-specific preamble.
+The check never executes submitted JavaScript or requires browser globals.
+Modern optional chaining, nullish coalescing and private fields were checked.
+Node's CommonJS grammar is still an approximation of classic browser scripts
+(e.g. its wrapper semantics); imports/exports are rejected, but this is not a
+browser execution/compatibility test. See [Node's --check documentation](https://nodejs.org/api/cli.html#-c---check).
+
+CSS now emits a JSON array of parser messages, and Ruby validates both exit status
+and response shape. The color checker must return exactly true or false on a
+successful exit; unexpected runtime exceptions are no longer swallowed as false.
+Known invalid-color/parser-syntax exceptions still yield ordinary invalid-color
+errors, including malformed values tested in the preceding phase.
+
+The existing css 3.0.0 stylesheet parser accepts custom properties, modern color
+values, media ranges and @supports, but rejects native nesting and @layer. It
+checks stylesheet structure, not all property/value semantics or browser support.
+Those limits are preserved and documented rather than silently accepting rejected
+source or changing the parser in this failure-handling task. The parser's
+[silent parse/error API](https://github.com/reworkcss/css#cssparsestring-options)
+remains the source of stylesheet syntax diagnostics. HTML checks and the trusted
+CMS authoring/sanitization policy are unchanged.
+
+Focused tests cover actual process execution, missing executables, output caps,
+deadlines with descendant-held pipes, direct-child reaping, explicit outage
+classification for all three validators, immediate tempfile removal, warning-only
+success, uncached color retries, and retained JavaScript source/line diagnostics.
+An admin Page update returns 422 with the draft intact during an outage, retains
+the original persisted content, and succeeds when retried after recovery. No
+production, Spaces, preserved audit database or dump changes were made.
+
+Final verification: 373 tests, 3,284 assertions, no failures/errors/skips,
+including 80 system tests. RuboCop passes for all ten changed Ruby files and
+both Node parser entry points pass syntax checks.

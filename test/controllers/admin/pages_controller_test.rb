@@ -2,6 +2,7 @@
 
 require "test_helper"
 require_relative "../../support/admin_access_assertions"
+require "minitest/mock"
 
 module Admin
   class PagesControllerTest < ActionDispatch::IntegrationTest
@@ -9,6 +10,28 @@ module Admin
 
     setup do
       sign_in users(:sean_eshbaugh)
+    end
+
+    test "checker outages preserve drafts return 422 and allow retry without modifying the saved page" do
+      record = pages(:about)
+      original = record.attributes.values_at("body", "style", "script")
+      draft = { body: "<p>Keep this draft.</p>", style: "p { color: teal; }", script: "window.retry = true;" }
+
+      SyntaxValidatorProcess.stub(:run, ->(*) { raise SyntaxValidatorProcess::Failure, "checker exceeded deadline" }) do
+        patch admin_page_path(record), params: { page: draft }
+      end
+
+      assert_response :unprocessable_entity
+      assert_select ".flash-message", text: /syntax checker is unavailable/
+      assert_select "textarea[name='page[body]']", text: draft[:body]
+      assert_select "textarea[name='page[style]']", text: draft[:style]
+      assert_select "textarea[name='page[script]']", text: draft[:script]
+      assert_equal original, record.reload.attributes.values_at("body", "style", "script")
+
+      patch admin_page_path(record), params: { page: draft }
+
+      assert_response :see_other
+      assert_equal draft.values, record.reload.attributes.values_at("body", "style", "script")
     end
 
     test "JSON null optional text creates and updates a page as empty strings" do

@@ -7,6 +7,9 @@ en:
     sign_in: "Sign In"
     sign_out: "Sign Out"
     admin_panel: "Admin Panel"
+  errors:
+    messages:
+      syntax_checker_unavailable: "could not be validated because the syntax checker is unavailable; please try again"
   na: "N/A"
   home: "Home"
   back: "Back"

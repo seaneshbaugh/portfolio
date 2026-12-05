@@ -1,8 +1,11 @@
 # frozen_string_literal: true
 
 require "test_helper"
+require_relative "../support/syntax_validator_test_helpers"
 
 class CssColorValidatorTest < ActiveSupport::TestCase
+  include SyntaxValidatorTestHelpers
+
   class DummyClass
     include ActiveModel::Model
     include ActiveModel::Validations
@@ -86,7 +89,6 @@ class CssColorValidatorTest < ActiveSupport::TestCase
       "red blue", "rgb(1 2 3) garbage", "red !important", "red; background: black",
       "var(--color, red; background: black)", "var(--color, red !important)", "url(https://example.com)",
       "red/*", "var(--color, {red})" ].each do |color|
-
       assert_not DummyClass.new(color: color).valid?, "Expected #{color.inspect} to be invalid"
     end
   end
@@ -122,5 +124,26 @@ class CssColorValidatorTest < ActiveSupport::TestCase
     assert_not dummy_object.valid?
 
     assert_equal([ "is invalid" ], dummy_object.errors[:color])
+  end
+
+  test "checker failures are distinct from invalid colors and are not cached" do
+    color = "#012abc"
+
+    CssColorValidator::CACHE.delete(color)
+
+    object = DummyClass.new(color: color)
+
+    [ checker_result(exitstatus: 1, stderr: "Cannot find parser dependency"),
+      checker_result(exitstatus: nil), checker_result(stdout: "unexpected") ].each do |result|
+      SyntaxValidatorProcess.stub(:run, result) { assert_checker_unavailable object, :color }
+    end
+
+    SyntaxValidatorProcess.stub(:run, ->(*) { raise SyntaxValidatorProcess::Failure, "checker exceeded deadline" }) do
+      assert_checker_unavailable object, :color
+    end
+
+    assert object.valid?, "A transient checker outage must be retried rather than cached as an invalid color"
+  ensure
+    CssColorValidator::CACHE.delete(color)
   end
 end

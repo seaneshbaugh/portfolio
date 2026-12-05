@@ -1501,14 +1501,29 @@ keep trusted-author HTML/CSS/JavaScript and public signed image reads working.
       See docs/model-invariants-audit.md for the policy and parser limitations.
       Full suite: 361 tests, 3,195 assertions, no failures/errors/skips, including
       79 system tests. Ruby lint and JavaScript syntax checks pass.
-- [ ] **3. Make syntax-validator subprocess failures explicit.** Use argv-form
-      node --check in JavascriptValidator, inspect exit status and distinguish
-      syntax errors from unavailable/crashed subprocesses. Define bounded execution
-      and cleanup behavior; preserve tempfile safety and useful line diagnostics.
-      Apply the failure/timeout policy to CssValidator and CssColorValidator too.
-      Verify supported authoring syntax against the installed parser; HTML syntax validation remains
-      separate from sanitization. Test valid/invalid source and representative
-      subprocess failures without depending on fragile exact Node stderr wording.
+- [x] **3. Make syntax-validator subprocess failures explicit.**
+      Implemented a shared argv-only process runner for JavaScript, CSS and color
+      checks. Each invocation has a five-second deadline covering stdin, both
+      output streams and process completion, and a 64 KiB limit per output stream.
+      Cleanup kills the checker process group, joins pipe workers and reaps the
+      direct child. JavaScript uses node --check on a Tempfile.create .cjs file,
+      removed immediately on success/failure; the suffix prevents implicit ESM
+      detection for inline scripts. Known syntax errors retain source/line context.
+      CSS uses a checked JSON response; colors require an exact boolean response.
+      Missing executables/dependencies, crashes, timeouts and malformed responses
+      log checker details and add a distinct retryable "syntax checker unavailable"
+      validation error. Successful stderr warnings do not invalidate source;
+      transient color failures are not cached. An admin request test covers 422
+      draft preservation and a successful retry without changing the saved page
+      during the outage. Process tests exercise real timeout/descendant cleanup,
+      output limits and literal arguments. Existing parser limitations are recorded
+      in docs/model-invariants-audit.md: CSS nesting/@layer are unsupported;
+      JavaScript uses Node's CommonJS syntax grammar, not browser execution or a
+      complete classic-script grammar. HTML syntax validation remains separate
+      from sanitization. No parser dependency upgrade or production changes.
+      Full suite: 373 tests, 3,284 assertions, no failures/errors/skips, including
+      80 system tests. RuboCop passes for all ten changed Ruby files; both Node
+      parser entry points pass syntax checks.
 - [ ] **4. Enforce a server-side image upload policy.** Agree supported formats,
       maximum bytes and any decoded-dimension/pixel limits with the owner first.
       Apply shared metadata rules before direct-upload blob allocation in

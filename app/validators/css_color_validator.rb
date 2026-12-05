@@ -9,21 +9,21 @@ class CssColorValidator < ActiveModel::EachValidator
     return if value.is_a?(String) && value.present? && valid_color?(value)
 
     record.errors.add(attribute, options[:message] || :invalid)
+  rescue SyntaxValidatorProcess::Failure => error
+    SyntaxValidatorProcess.unavailable(record, attribute, "CSS color", error)
   end
 
   private
 
   def valid_color?(value)
     CACHE.fetch(value) do
-      output, stderr, status = Open3.capture3("node", PARSER.to_s, stdin_data: value)
+      result = SyntaxValidatorProcess.run("node", PARSER.to_s, stdin_data: value)
 
-      raise IOError, "CSS color parser failed: #{stderr}" unless status.success?
+      unless result.status.success? && %w[true false].include?(result.stdout)
+        raise SyntaxValidatorProcess::Failure, "checker failed or returned an invalid response (#{result.status}): #{result.stderr}"
+      end
 
-      output == "true"
+      result.stdout == "true"
     end
-  rescue SystemCallError, IOError => error
-    Rails.logger.error(error.message)
-
-    false
   end
 end
